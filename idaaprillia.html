@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Rekap & Verifikasi Usulan Jabatan Akademik Dosen</title>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 980px; margin: 20px auto; padding: 0 15px; background: #f0f4f8; color: #1e293b; }
+    .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    h2, h3 { margin-top: 0; color: #0f172a; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.88em; color: #334155; }
+    input[type="text"], input[type="password"], input[type="number"], select { width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box; font-size: 0.92em; }
+    input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+    input[readonly] { background-color: #f8fafc; font-weight: 700; color: #0f172a; border-color: #e2e8f0; }
+
+    .btn { padding: 9px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.88em; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 5px 11px; font-size: 0.82em; }
+
+    .login-wrapper { max-width: 400px; margin: 80px auto; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 0.78em; font-weight: 700; }
+    .badge-senat { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .badge-admin { background: #dbeafe; color: #1e40af; border: 1px solid #3b82f6; }
+
+    .tab-bar { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn { padding: 8px 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; font-weight: 600; font-size: 0.86em; color: #475569; }
+    .tab-btn.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+    .senat-box { background: #fffbeb; border: 1px solid #fcd34d; padding: 14px; border-radius: 8px; margin-top: 12px; }
+    .admin-box { background: #eff6ff; border: 1px solid #93c5fd; padding: 14px; border-radius: 8px; margin-top: 12px; }
+
+    /* Tabel Rekap Format Baku */
+    .rekap-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .rekap-table th, .rekap-table td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; vertical-align: middle; font-size: 0.91em; }
+    .rekap-table th { background: #e2e8f0; color: #0f172a; font-weight: 700; }
+    .rekap-table td.col-no { width: 38px; text-align: center; color: #64748b; font-weight: 600; background: #f8fafc; }
+    .rekap-table td.col-komponen { width: 41%; font-weight: 600; color: #1e293b; background: #f8fafc; }
+    .rekap-table tr.section-header td { background: #e2e8f0; font-weight: 700; color: #0f172a; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.4px; }
+    .rekap-table tr.total-row td { background: #eff6ff; font-weight: 700; }
+    .inline-flex { display: flex; gap: 8px; align-items: center; }
+    .status-msg { font-size: 0.86em; margin-top: 8px; font-weight: 600; }
+
+    @media print {
+      body { background: #fff; margin: 0; padding: 0; }
+      .no-print { display: none !important; }
+      .card { box-shadow: none; border: none; padding: 0; margin-bottom: 0; }
+      input, select { border: none !important; background: transparent !important; padding: 0 !important; font-weight: inherit; appearance: none; color: #000 !important; }
+      .rekap-table th, .rekap-table td { border: 1px solid #94a3b8; padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 0. GERBANG LOGIN -->
+  <div id="halamanLogin" class="login-wrapper">
+    <div class="card">
+      <h2 style="text-align: center; margin-bottom: 6px;">Portal Verifikasi Usulan JAD</h2>
+      <p style="text-align: center; font-size: 0.88em; color: #64748b; margin-bottom: 20px;">
+        Silakan masuk menggunakan akun Pelaksana atau Senat Akademik.
+      </p>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="loginUser" placeholder="Masukkan username..." onkeydown="if(event.key==='Enter') prosesLogin()">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="Masukkan password..." onkeydown="if(event.key==='Enter') prosesLogin()">
+      </div>
+      <div id="loginError" style="color: #dc2626; font-size: 0.85em; margin-bottom: 10px; font-weight: 600;"></div>
+      <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="prosesLogin()">Masuk</button>
+    </div>
+  </div>
+
+  <!-- HALAMAN UTAMA APLIKASI -->
+  <div id="aplikasiUtama" style="display: none;">
+
+    <!-- BAR USER AKTIF -->
+    <div class="card no-print" style="padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <span style="font-size: 0.9em; color: #475569;">Pelaksana: <strong id="namaUserAktif"></strong></span>
+        <span id="badgeRole" class="badge badge-senat" style="margin-left: 8px;"></span>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="logout()">Keluar</button>
+    </div>
+
+    <!-- PANEL SINKRONISASI & PILIH PENGUSUL -->
+    <div class="card no-print">
+      <h3>1. Sinkronisasi & Daftar Usulan</h3>
+      <div class="form-group">
+        <label>Link Google Spreadsheet</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="sheetUrl" value="https://docs.google.com/spreadsheets/d/1Z1zXCalO4PgWvx6XaHkWKv1oRdIP_tHrnYqg6yOsim4/edit?usp=sharing">
+          <button class="btn btn-primary" onclick="tarikDariGoogleSheets()">Tarik Data</button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+        <div>
+          <label style="display:inline; margin-right:6px;">Tab / Sheet:</label>
+          <input type="text" id="sheetName" value="" placeholder="Kosong = Sheet 1" style="width: 200px;">
+        </div>
+        <div>
+          <label style="display:inline; margin-right:6px;">Upload Cadangan (.xlsx/.csv):</label>
+          <input type="file" id="uploadExcel" accept=".xlsx, .xls, .csv" style="width: auto;">
+        </div>
+      </div>
+
+      <div id="statusKoneksi" class="status-msg" style="color: #2563eb;"></div>
+
+      <div id="panelKelompokUsulan" class="senat-box" style="display: none;">
+        <!-- TAB KHUSUS UNTUK ADMIN (DISEMBUNYIKAN JIKA LOGIN SENAT) -->
+        <div class="tab-bar" id="barTabAdmin">
+          <button type="button" class="tab-btn active" id="tabSemua" onclick="gantiFilterKelompok('SEMUA')">
+            Semua Usulan Masuk <span id="countSemua">(0)</span>
+          </button>
+          <button type="button" class="tab-btn" id="tabSenat" onclick="gantiFilterKelompok('SENAT')">
+            Khusus Kelompok Senat <span id="countSenat">(0)</span>
+          </button>
+        </div>
+
+        <!-- HEADER KHUSUS UNTUK SENAT -->
+        <div id="headerKhususSenat" style="display: none; margin-bottom: 10px; font-weight: 700; color: #92400e; font-size: 0.92em;">
+          Daftar Usulan Kelompok Senat Akademik <span id="countSenatOnly">(0)</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label style="color: #1e293b;">Pilih Nama Pengusul:</label>
+            <select id="selectResponden" onchange="pilihBarisResponden()"></select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Keterangan Kolom Akhir</label>
+            <input type="text" id="keteranganAkhirDisplay" readonly placeholder="-">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEMBAR REKAP SESUAI URUTAN FORMAT BAKU -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0; font-size: 1.25em;" id="judulRekap">USULAN KENAIKAN JABATAN AKADEMIK DOSEN</h2>
+        <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-primary btn-sm" onclick="simpanPerubahanLokal()">Simpan Perubahan Data</button>
+          <button class="btn btn-success btn-sm" onclick="exportExcel()">Download Excel (.xlsx)</button>
+          <button class="btn btn-outline btn-sm" onclick="window.print()">Cetak / PDF</button>
+        </div>
+      </div>
+      <div id="notifSimpan" class="no-print" style="font-size: 0.85em; color: #059669; font-weight: 600; margin-bottom: 8px;"></div>
+
+      <table class="rekap-table">
+        <thead>
+          <tr>
+            <th style="width: 38px; text-align: center;">No</th>
+            <th>Komponen</th>
+            <th>Data</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- BARIS 1 - 4: IDENTITAS -->
+          <tr>
+            <td class="col-no">1</td>
+            <td class="col-komponen">Nama Pengusul</td>
+            <td><input type="text" id="nama_pengusul" placeholder="Otomatis terisi..."></td>
+          </tr>
+          <tr>
+            <td class="col-no">2</td>
+            <td class="col-komponen">NIP/NPPU</td>
+            <td><input type="text" id="nip" placeholder="Otomatis terisi..."></td>
+          </tr>
+          <tr>
+            <td class="col-no">3</td>
+            <td class="col-komponen">Fakultas/Sekolah</td>
+            <td><input type="text" id="fakultas" placeholder="Otomatis terisi..."></td>
+          </tr>
+          <tr>
+            <td class="col-no">4</td>
+            <td class="col-komponen">Ranting Ilmu/Kepakaran</td>
+            <td><input type="text" id="kepakaran" placeholder="Otomatis terisi..."></td>
+          </tr>
+        </tbody>
+
+        <!-- BARIS 5 - 28: URUTAN DOKUMEN BAKU (TANPA KARYA ILMIAH DOSEN) -->
+        <tbody id="tbodyDokumenFormatBaku"></tbody>
+
+        <!-- BARIS 29+: JABATAN & RINCIAN ANGKA KREDIT -->
+        <tbody>
+          <tr>
+            <td class="col-no">29</td>
+            <td class="col-komponen">Jabatan Saat Ini</td>
+            <td>
+              <select id="jabatan_asal" onchange="hitungAK(true)">
+                <option value="">-- Pilih Jabatan Saat Ini --</option>
+                <option value="TP 100">TP 100</option>
+                <option value="AA 150">AA 150</option>
+                <option value="L 200">L 200</option>
+                <option value="L 300">L 300</option>
+                <option value="LK 400">LK 400</option>
+                <option value="LK 550">LK 550</option>
+                <option value="LK 700">LK 700</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-no">30</td>
+            <td class="col-komponen">Jabatan Tujuan</td>
+            <td>
+              <select id="jabatan_tujuan" onchange="hitungAK(true)">
+                <option value="">-- Pilih Jabatan Tujuan --</option>
+                <option value="AA 150">AA 150</option>
+                <option value="L 200">L 200</option>
+                <option value="L 300">L 300</option>
+                <option value="LK 400">LK 400</option>
+                <option value="LK 550">LK 550</option>
+                <option value="LK 700">LK 700</option>
+                <option value="GB 850">GB 850</option>
+                <option value="GB 1050">GB 1050</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-no">31</td>
+            <td class="col-komponen">Usulan Kenaikan Jabatan</td>
+            <td><input type="text" id="usulan_kenaikan" readonly></td>
+          </tr>
+
+          <tr class="section-header">
+            <td colspan="3">Rincian Perolehan Angka Kredit</td>
+          </tr>
+          <tr>
+            <td class="col-no">32</td>
+            <td class="col-komponen">AK Integrasi 2022</td>
+            <td><input type="number" step="0.01" id="ak_integrasi" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr>
+            <td class="col-no">33</td>
+            <td class="col-komponen">AK Prestasi 2023</td>
+            <td><input type="number" step="0.01" id="ak_pres_2023" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr>
+            <td class="col-no">34</td>
+            <td class="col-komponen">AK Prestasi 2024</td>
+            <td><input type="number" step="0.01" id="ak_pres_2024" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr>
+            <td class="col-no">35</td>
+            <td class="col-komponen">AK Prestasi 2025</td>
+            <td><input type="number" step="0.01" id="ak_pres_2025" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr>
+            <td class="col-no">36</td>
+            <td class="col-komponen">AK Prestasi 2026</td>
+            <td><input type="number" step="0.01" id="ak_pres_2026" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr class="total-row">
+            <td class="col-no">37</td>
+            <td class="col-komponen">Total AK Prestasi</td>
+            <td><input type="number" id="total_ak_prestasi" readonly></td>
+          </tr>
+
+          <tr>
+            <td class="col-no">38</td>
+            <td class="col-komponen">AK Konversi SKP 2023</td>
+            <td>
+              <div class="inline-flex">
+                <select id="predikat_skp_2023" style="width: 150px;" onchange="hitungAK(false)">
+                  <option value="Sangat Baik">Sangat Baik</option>
+                  <option value="Baik">Baik</option>
+                </select>
+                <input type="number" step="0.01" id="ak_skp_2023" value="0" oninput="hitungAK(false)">
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-no">39</td>
+            <td class="col-komponen">AK Konversi SKP 2024</td>
+            <td>
+              <div class="inline-flex">
+                <select id="predikat_skp_2024" style="width: 150px;" onchange="hitungAK(false)">
+                  <option value="Sangat Baik">Sangat Baik</option>
+                  <option value="Baik">Baik</option>
+                </select>
+                <input type="number" step="0.01" id="ak_skp_2024" value="0" oninput="hitungAK(false)">
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-no">40</td>
+            <td class="col-komponen">AK Konversi SKP 2025</td>
+            <td>
+              <div class="inline-flex">
+                <select id="predikat_skp_2025" style="width: 150px;" onchange="hitungAK(false)">
+                  <option value="Sangat Baik">Sangat Baik</option>
+                  <option value="Baik">Baik</option>
+                </select>
+                <input type="number" step="0.01" id="ak_skp_2025" value="0" oninput="hitungAK(false)">
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-no">41</td>
+            <td class="col-komponen">AK Konversi SKP 2026</td>
+            <td>
+              <div class="inline-flex">
+                <select id="predikat_skp_2026" style="width: 150px;" onchange="hitungAK(false)">
+                  <option value="Sangat Baik">Sangat Baik</option>
+                  <option value="Baik">Baik</option>
+                </select>
+                <input type="number" step="0.01" id="ak_skp_2026" value="0" oninput="hitungAK(false)">
+              </div>
+            </td>
+          </tr>
+          <tr class="total-row">
+            <td class="col-no">42</td>
+            <td class="col-komponen">Total AK Konversi</td>
+            <td><input type="number" id="total_ak_konversi" readonly></td>
+          </tr>
+
+          <tr class="total-row">
+            <td class="col-no">43</td>
+            <td class="col-komponen">Total AK Kumulatif (AK Integrasi + AK Prestasi + AK Konversi)</td>
+            <td><input type="number" id="total_ak_kumulatif" readonly></td>
+          </tr>
+          <tr>
+            <td class="col-no">44</td>
+            <td class="col-komponen">Kebutuhan AK Kumulatif</td>
+            <td><input type="text" id="kebutuhan_ak_kumulatif" readonly></td>
+          </tr>
+
+          <tr>
+            <td class="col-no">45</td>
+            <td class="col-komponen">Kebutuhan AK Penghitung Proporsi Penelitian</td>
+            <td><input type="number" id="kebutuhan_penghitung_proporsi" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr>
+            <td class="col-no">46</td>
+            <td class="col-komponen">Kebutuhan Proporsi Penelitian</td>
+            <td><input type="number" step="0.01" id="kebutuhan_proporsi_penelitian" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr>
+            <td class="col-no">47</td>
+            <td class="col-komponen">AK Proporsi Penelitian Pengusul</td>
+            <td><input type="number" step="0.01" id="ak_proporsi_pengusul" value="0" oninput="hitungAK(false)"></td>
+          </tr>
+          <tr class="total-row">
+            <td class="col-no">48</td>
+            <td class="col-komponen">Persentasi Proporsi Penelitian</td>
+            <td><input type="text" id="persentase_proporsi" readonly></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+    const daftarAkun = [
+      { user: "senat", pass: "senat2026", nama: "Pelaksana Senat Akademik", role: "SENAT" },
+      { user: "admin", pass: "admin2026", nama: "Operator Kepegawaian", role: "ADMIN" }
+    ];
+
+    let userAktif = null;
+    let semuaBarisSheet = [];
+    let filterKelompokAktif = "SENAT";
+    let overrideProporsiDariSheet = false;
+
+    function prosesLogin() {
+      const u = document.getElementById('loginUser').value.trim().toLowerCase();
+      const p = document.getElementById('loginPass').value.trim();
+      const errEl = document.getElementById('loginError');
+
+      const cocok = daftarAkun.find(acc => acc.user === u && acc.pass === p);
+      if (!cocok) {
+        errEl.textContent = "Username atau password tidak sesuai.";
+        return;
+      }
+
+      userAktif = cocok;
+      sessionStorage.setItem('sesiJAD', JSON.stringify(cocok));
+      tampilkanAplikasi();
+    }
+
+    function logout() {
+      sessionStorage.removeItem('sesiJAD');
+      userAktif = null;
+      document.getElementById('aplikasiUtama').style.display = 'none';
+      document.getElementById('halamanLogin').style.display = 'block';
+      document.getElementById('loginPass').value = '';
+    }
+
+    function tampilkanAplikasi() {
+      document.getElementById('halamanLogin').style.display = 'none';
+      document.getElementById('aplikasiUtama').style.display = 'block';
+      document.getElementById('namaUserAktif').textContent = userAktif.nama;
+
+      const badge = document.getElementById('badgeRole');
+      const panelKelompok = document.getElementById('panelKelompokUsulan');
+      const barTabAdmin = document.getElementById('barTabAdmin');
+      const headerSenat = document.getElementById('headerKhususSenat');
+
+      if (userAktif.role === 'SENAT') {
+        badge.textContent = "Tim Senat Akademik";
+        badge.className = "badge badge-senat";
+        panelKelompok.className = "senat-box";
+        // Kunci mutlak: Senat HANYA melihat kelompok senat, tab "Semua Usulan" disembunyikan
+        filterKelompokAktif = "SENAT";
+        barTabAdmin.style.display = "none";
+        headerSenat.style.display = "block";
+      } else {
+        badge.textContent = "Operator Kepegawaian (Admin)";
+        badge.className = "badge badge-admin";
+        panelKelompok.className = "admin-box";
+        // Admin langsung menampilkan semua usulan yang masuk
+        filterKelompokAktif = "SEMUA";
+        barTabAdmin.style.display = "flex";
+        headerSenat.style.display = "none";
+        document.getElementById('tabSemua').classList.add('active');
+        document.getElementById('tabSenat').classList.remove('active');
+      }
+
+      renderSlotKosongAwal();
+      hitungAK(true);
+      tarikDariGoogleSheets();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = sessionStorage.getItem('sesiJAD');
+      if (saved) {
+        userAktif = JSON.parse(saved);
+        tampilkanAplikasi();
+      }
+    });
+
+    // =========================================================================
+    // 24 SLOT URUTAN PRESISI FORMAT BAKU (BARIS 5 S.D. 28, TANPA KARYA ILMIAH)
+    // =========================================================================
+    const formatDokumenBaku = [
+      { noBaris: 5,  label: "Surat Pengantar Fakultas/Sekolah", keys: ["surat pengantar"] },
+      { noBaris: 6,  label: "BA Senat Fakultas", keys: ["ba senat", "berita acara senat"] },
+      { noBaris: 7,  label: "BA Komite Integritas Akademik Fakultas", keys: ["komite integritas", "ba komite"] },
+      { noBaris: 8,  label: "SK CPNS (CPTU) / SK Pangkat Terakhir", keys: ["sk cpns", "cptu", "pangkat terakhir"] },
+      { noBaris: 9,  label: "SK PNS (PTU) / SK Jabatan Terakhir", keys: ["sk pns", "ptu", "sk jabatan terakhir"] },
+      { noBaris: 10, label: "SKP 2023", keys: ["skp 2023", "skp tahun 2023"], exclude: ["konversi", "nilai", "angka"] },
+      { noBaris: 11, label: "SKP 2024", keys: ["skp 2024", "skp tahun 2024"], exclude: ["konversi", "nilai", "angka"] },
+      { noBaris: 12, label: "SKP 2025", keys: ["skp 2025", "skp tahun 2025"], exclude: ["konversi", "nilai", "angka"] },
+      { noBaris: 13, label: "SKP 2026", keys: ["skp 2026", "skp tahun 2026"], exclude: ["konversi", "nilai", "angka"] },
+      { noBaris: 14, label: "SK Kebutuhan Jabatan Fungsional Fakultas", keys: ["kebutuhan jabatan", "sk kebutuhan"] },
+      { noBaris: 15, label: "Ijazah Terakhir (dan Penyetaraan Ijazah jika lulus dr PT LN)", keys: ["ijazah terakhir", "penyetaraan ijazah", "ijazah"] },
+      { noBaris: 16, label: "Ringkasan Tesis/Disertasi", keys: ["ringkasan tesis", "ringkasan disertasi", "disertasi", "tesis"] },
+      { noBaris: 17, label: "AK Integrasi (PNS) / AK Penyetaraan (PTU Non ASN)", keys: ["ak integrasi", "ak penyetaraan", "penyetaraan (ptu", "integrasi (pns"], exclude: ["2022"] },
+      { noBaris: 18, label: "AK Proporsi Penelitian (sudah diajukan pada SISTER)", keys: ["sister", "sudah diajukan pada sister", "proporsi penelitian (sudah"] },
+      { noBaris: 19, label: "Hasil Penilaian AK Proporsi Penelitian", keys: ["hasil penilaian ak proporsi", "hasil penilaian proporsi"] },
+      { noBaris: 20, label: "AK Konversi dan Kumulatif", keys: ["ak konversi dan kumulatif", "konversi dan kumulatif"] },
+      { noBaris: 21, label: "Surat Pernyataan Dekan", keys: ["pernyataan dekan"] },
+      { noBaris: 22, label: "Surat Pernyataan Pakta Integritas", keys: ["pakta integritas"] },
+      { noBaris: 23, label: "Pemenuhan Indikator Kinerja Dosen (IKD) Dharma Pendidikan", keys: ["ikd) dharma pendidikan", "dharma pendidikan"], exclude: ["bukti"] },
+      { noBaris: 24, label: "Bukti Dokumen Pemenuhan Indikator Kinerja Dosen (IKD) Dharma Pendidikan", keys: ["bukti dokumen pemenuhan", "bukti"], mustInclude: ["pendidikan"] },
+      { noBaris: 25, label: "Pemenuhan Indikator Kinerja Dosen (IKD) Dharma Pengabdian kepada Masyarakat", keys: ["ikd) dharma pengabdian", "dharma pengabdian"], exclude: ["bukti"] },
+      { noBaris: 26, label: "Bukti Dokumen Pemenuhan Indikator Kinerja Dosen (IKD) Dharma Pengabdian kepada Masyarakat", keys: ["bukti dokumen pemenuhan", "bukti"], mustInclude: ["pengabdian"] },
+      { noBaris: 27, label: "Excel Data Syarat Khusus", keys: ["syarat khusus", "excel data"] },
+      { noBaris: 28, label: "Laporan Kinerja Dosen 4 Semester Terakhir", keys: ["laporan kinerja dosen", "4 semester"] }
+    ];
+
+    function renderSlotKosongAwal() {
+      const tbody = document.getElementById('tbodyDokumenFormatBaku');
+      tbody.innerHTML = '';
+      formatDokumenBaku.forEach(slot => {
+        tambahBarisDokumenFormat(slot.noBaris, slot.label, '');
+      });
+    }
+
+    function tambahBarisDokumenFormat(noBaris, namaKomponen, nilaiData) {
+      const tbody = document.getElementById('tbodyDokumenFormatBaku');
+      const tr = document.createElement('tr');
+      const valStr = String(nilaiData || '').trim();
+      const isUrl = valStr.startsWith('http');
+
+      tr.innerHTML = `
+        <td class="col-no">${noBaris}</td>
+        <td class="col-komponen"><span class="komp-nama">${namaKomponen}</span></td>
+        <td>
+          <div class="inline-flex">
+            <input type="text" class="komp-val" value="${valStr.replace(/"/g, '&quot;')}" placeholder="-" oninput="updateTombolBuka(this)">
+            <a href="${isUrl ? valStr : '#'}" target="_blank" class="btn btn-primary btn-sm btn-buka no-print" style="${isUrl ? '' : 'display:none;'}">Buka</a>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function updateTombolBuka(inputEl) {
+      const val = inputEl.value.trim();
+      const btn = inputEl.closest('td').querySelector('.btn-buka');
+      if (val.startsWith('http')) {
+        btn.href = val;
+        btn.style.display = 'inline-flex';
+      } else {
+        btn.href = '#';
+        btn.style.display = 'none';
+      }
+    }
+
+    function tarikDariGoogleSheets() {
+      const urlInput = document.getElementById('sheetUrl').value.trim();
+      const sheetName = document.getElementById('sheetName').value.trim();
+      const statusEl = document.getElementById('statusKoneksi');
+
+      const match = urlInput.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      if (!match) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Link Google Spreadsheet tidak valid.';
+        return;
+      }
+
+      const sheetId = match[1];
+      statusEl.style.color = '#2563eb';
+      statusEl.textContent = 'Menarik dan menyesuaikan data...';
+
+      const oldScript = document.getElementById('gvizScript');
+      if (oldScript) oldScript.remove();
+
+      let gvizUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:terimaDataGoogleSheets`;
+      if (sheetName) gvizUrl += `&sheet=${encodeURIComponent(sheetName)}`;
+
+      const script = document.createElement('script');
+      script.id = 'gvizScript';
+      script.src = gvizUrl;
+      script.onerror = function() {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal memuat. Pastikan Google Spreadsheet di-Share "Anyone with the link".';
+      };
+      document.body.appendChild(script);
+    }
+
+    window.terimaDataGoogleSheets = function(response) {
+      const statusEl = document.getElementById('statusKoneksi');
+      if (response.status === 'error') {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Error Google Sheets: ' + (response.errors[0]?.detailed_message || 'Tab/Sheet tidak ditemukan');
+        return;
+      }
+
+      const table = response.table;
+      const headers = table.cols.map(c => c.label || '');
+      const rows = [];
+      if (headers.some(h => h.trim() !== '')) rows.push(headers);
+
+      table.rows.forEach(r => {
+        const rowArr = r.c.map(cell => (cell && cell.v !== null && cell.v !== undefined) ? String(cell.v) : '');
+        rows.push(rowArr);
+      });
+
+      statusEl.style.color = '#059669';
+      statusEl.textContent = `Tersinkronisasi (${table.rows.length} baris data).`;
+      prosesDataMentah(rows);
+    };
+
+    document.getElementById('uploadExcel').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const data = new Uint8Array(event.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+        prosesDataMentah(rows);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function deteksiInfoBaris(headers, row) {
+      let nama = '', nip = '', jenjangTujuan = '', ketAkhir = '';
+
+      for (let i = headers.length - 1; i >= 0; i--) {
+        const h = String(headers[i] || '').toLowerCase();
+        const v = String(row[i] || '').trim();
+        if (h.includes('keterangan') && v) {
+          ketAkhir = v;
+          break;
+        }
+        if (!ketAkhir && v !== '') {
+          ketAkhir = v;
+        }
+      }
+
+      for (let i = 0; i < headers.length; i++) {
+        const h = String(headers[i] || '').toLowerCase();
+        const v = String(row[i] || '').trim();
+        if (!v || v.toLowerCase().startsWith('http')) continue;
+
+        if (!nama && (h.includes('nama pengusul') || h === 'nama' || h.includes('nama lengkap'))) nama = v;
+        if (!nip && h.includes('nip')) nip = v;
+        if (h.includes('jabatan tujuan') || h.includes('jabatan yang diusulkan') || h.includes('usulan kenaikan') || h.includes('jenjang')) {
+          jenjangTujuan = v;
+        }
+      }
+
+      const isSenat = ketAkhir.toLowerCase().includes('senat');
+      return { nama, nip, jenjangTujuan, ketAkhir, isSenat };
+    }
+
+    function gantiFilterKelompok(mode) {
+      if (userAktif && userAktif.role === 'SENAT') {
+        filterKelompokAktif = 'SENAT';
+        return;
+      }
+      filterKelompokAktif = mode;
+      document.getElementById('tabSenat').classList.toggle('active', mode === 'SENAT');
+      document.getElementById('tabSemua').classList.toggle('active', mode === 'SEMUA');
+      renderDropdownPengusul();
+    }
+
+    function prosesDataMentah(rows) {
+      if (!rows || rows.length === 0) return;
+      semuaBarisSheet = rows;
+
+      if (rows.length >= 2 && rows[0].length > 3) {
+        document.getElementById('panelKelompokUsulan').style.display = 'block';
+        renderDropdownPengusul();
+      } else {
+        document.getElementById('panelKelompokUsulan').style.display = 'none';
+        let pasangan = [];
+        rows.forEach(r => {
+          if (r[0]) pasangan.push([String(r[0]).trim(), r[1] !== undefined ? String(r[1]).trim() : '']);
+        });
+        terapkanPasanganKeFormatBaku(pasangan);
+      }
+    }
+
+    function renderDropdownPengusul() {
+      const headers = semuaBarisSheet[0];
+      const selectResp = document.getElementById('selectResponden');
+      selectResp.innerHTML = '';
+
+      let jmlSenat = 0;
+      let jmlSemua = 0;
+
+      const modeAktif = (userAktif && userAktif.role === 'SENAT') ? 'SENAT' : filterKelompokAktif;
+
+      for (let i = 1; i < semuaBarisSheet.length; i++) {
+        const info = deteksiInfoBaris(headers, semuaBarisSheet[i]);
+        if (!info.nama && semuaBarisSheet[i].every(c => !c)) continue;
+        
+        jmlSemua++;
+        if (info.isSenat) jmlSenat++;
+
+        if (modeAktif === 'SENAT' && !info.isSenat) continue;
+
+        const opt = document.createElement('option');
+        opt.value = i;
+        const labelJenjang = info.jenjangTujuan ? ` (${info.jenjangTujuan})` : '';
+        opt.textContent = `${info.nama || 'Pengusul #' + i}${labelJenjang}`;
+        selectResp.appendChild(opt);
+      }
+
+      document.getElementById('countSenat').textContent = `(${jmlSenat})`;
+      document.getElementById('countSenatOnly').textContent = `(${jmlSenat} Usulan)`;
+      document.getElementById('countSemua').textContent = `(${jmlSemua})`;
+
+      if (selectResp.options.length > 0) {
+        selectResp.selectedIndex = 0;
+        pilihBarisResponden();
+      } else {
+        resetFormSebelumMuat();
+        renderSlotKosongAwal();
+        document.getElementById('keteranganAkhirDisplay').value = 'Tidak ada data berstatus "senat"';
+      }
+    }
+
+    function pilihBarisResponden() {
+      const selectResp = document.getElementById('selectResponden');
+      if (!selectResp.value) return;
+
+      const rowIndex = parseInt(selectResp.value);
+      const headers = semuaBarisSheet[0];
+      const dataRow = semuaBarisSheet[rowIndex];
+      const info = deteksiInfoBaris(headers, dataRow);
+
+      document.getElementById('keteranganAkhirDisplay').value = info.ketAkhir || '-';
+      document.getElementById('notifSimpan').textContent = '';
+
+      let pasangan = [];
+      for (let i = 0; i < headers.length; i++) {
+        if (headers[i]) {
+          pasangan.push([String(headers[i]).trim(), dataRow[i] !== undefined ? String(dataRow[i]).trim() : '']);
+        }
+      }
+      terapkanPasanganKeFormatBaku(pasangan, info.nip || info.nama);
+    }
+
+    function normalisasiJenjang(teks) {
+      const t = teks.toUpperCase().trim();
+      if (t.includes('100')) return 'TP 100';
+      if (t.includes('150') || t.includes('ASISTEN AHLI')) return 'AA 150';
+      if (t.includes('200')) return 'L 200';
+      if (t.includes('300') || (t.includes('LEKTOR') && !t.includes('KEPALA'))) return 'L 300';
+      if (t.includes('400')) return 'LK 400';
+      if (t.includes('550') || t.includes('LEKTOR KEPALA')) return 'LK 550';
+      if (t.includes('700')) return 'LK 700';
+      if (t.includes('850') || t.includes('GURU BESAR') || t.includes('PROFESOR')) return 'GB 850';
+      if (t.includes('1050')) return 'GB 1050';
+      return teks.trim();
+    }
+
+    function setOrAddDropdown(id, rawVal) {
+      const val = normalisasiJenjang(rawVal);
+      if (!val) return;
+      const sel = document.getElementById(id);
+      let found = false;
+      for (let i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value.toUpperCase() === val.toUpperCase()) {
+          sel.selectedIndex = i;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+        sel.value = val;
+      }
+    }
+
+    function resetFormSebelumMuat() {
+      ['nama_pengusul', 'nip', 'fakultas', 'kepakaran'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('jabatan_asal').selectedIndex = 0;
+      document.getElementById('jabatan_tujuan').selectedIndex = 0;
+      ['ak_integrasi', 'ak_pres_2023', 'ak_pres_2024', 'ak_pres_2025', 'ak_pres_2026', 'ak_skp_2023', 'ak_skp_2024', 'ak_skp_2025', 'ak_skp_2026', 'ak_proporsi_pengusul', 'kebutuhan_penghitung_proporsi', 'kebutuhan_proporsi_penelitian'].forEach(id => {
+        document.getElementById(id).value = 0;
+      });
+      ['2023', '2024', '2025', '2026'].forEach(th => {
+        document.getElementById(`predikat_skp_${th}`).value = 'Sangat Baik';
+      });
+    }
+
+    function cariSlotFormatBaku(keyLower, val) {
+      for (let i = 0; i < formatDokumenBaku.length; i++) {
+        const rule = formatDokumenBaku[i];
+        if (rule.noBaris === 17 && !val.toLowerCase().startsWith('http') && /^[0-9.,]+$/.test(val.trim())) {
+          continue;
+        }
+
+        const cocokKey = rule.keys.some(k => keyLower.includes(k));
+        if (!cocokKey) continue;
+        if (rule.exclude && rule.exclude.some(ex => keyLower.includes(ex))) continue;
+        if (rule.mustInclude && !rule.mustInclude.every(inc => keyLower.includes(inc))) continue;
+        return i;
+      }
+      return -1;
+    }
+
+    function deteksiPredikatSKP(tahun, keyLower, val) {
+      const selPred = document.getElementById(`predikat_skp_${tahun}`);
+      const gabungan = `${keyLower} ${val.toLowerCase()}`;
+      if (gabungan.includes('sangat baik')) selPred.value = 'Sangat Baik';
+      else if (gabungan.includes('baik')) selPred.value = 'Baik';
+    }
+
+    function terapkanPasanganKeFormatBaku(pasanganData, kunciSimpanan) {
+      resetFormSebelumMuat();
+      overrideProporsiDariSheet = false;
+
+      const slotTerisi = formatDokumenBaku.map(item => ({
+        noBaris: item.noBaris,
+        label: item.label,
+        val: ''
+      }));
+
+      pasanganData.forEach(([key, val]) => {
+        const kLower = key.toLowerCase();
+        const valTrim = val.trim();
+        const isUrl = valTrim.toLowerCase().startsWith('http');
+        const isPureNumber = !isUrl && /^[0-9.,]+$/.test(valTrim);
+
+        if (!isUrl && (kLower.includes('nama pengusul') || kLower === 'nama' || kLower.includes('nama lengkap'))) {
+          document.getElementById('nama_pengusul').value = valTrim;
+        }
+        else if (!isUrl && kLower.includes('nip')) {
+          document.getElementById('nip').value = valTrim;
+        }
+        else if (!isUrl && (kLower === 'fakultas' || kLower === 'fakultas/sekolah' || kLower === 'fakultas / sekolah' || (kLower.includes('fakultas') && !kLower.includes('surat') && !kLower.includes('senat') && !kLower.includes('komite') && !kLower.includes('kebutuhan') && !kLower.includes('sk ')))) {
+          document.getElementById('fakultas').value = valTrim;
+        }
+        else if (!isUrl && (kLower.includes('ranting ilmu') || kLower.includes('kepakaran') || kLower.includes('bidang ilmu'))) {
+          document.getElementById('kepakaran').value = valTrim;
+        }
+        else if (!isUrl && (kLower.includes('jabatan saat ini') || kLower.includes('jabatan asal') || kLower.includes('jabatan sekarang') || kLower.includes('jabatan terakhir'))) {
+          setOrAddDropdown('jabatan_asal', valTrim);
+        }
+        else if (!isUrl && (kLower.includes('jabatan tujuan') || kLower.includes('jabatan yang diusulkan') || kLower.includes('kenaikan jabatan ke') || kLower.includes('jenjang tujuan'))) {
+          setOrAddDropdown('jabatan_tujuan', valTrim);
+        }
+        else if (!isUrl && (kLower.includes('usulan kenaikan') || kLower.includes('jenjang') || kLower.includes('usulan jabatan') || kLower.includes('kenaikan jabatan'))) {
+          if (valTrim.toLowerCase().includes('ke')) {
+            const bagian = valTrim.split(/ke/i);
+            if (bagian.length === 2) {
+              setOrAddDropdown('jabatan_asal', bagian[0]);
+              setOrAddDropdown('jabatan_tujuan', bagian[1]);
+            }
+          } else {
+            setOrAddDropdown('jabatan_tujuan', valTrim);
+          }
+        }
+        else if (!isUrl && (kLower.includes('ak integrasi 2022') || (kLower.includes('ak integrasi') && isPureNumber))) {
+          document.getElementById('ak_integrasi').value = parseFloat(valTrim.replace(',', '.')) || 0;
+        }
+        else if (!isUrl && kLower.includes('ak prestasi 2023')) document.getElementById('ak_pres_2023').value = parseFloat(valTrim.replace(',', '.')) || 0;
+        else if (!isUrl && kLower.includes('ak prestasi 2024')) document.getElementById('ak_pres_2024').value = parseFloat(valTrim.replace(',', '.')) || 0;
+        else if (!isUrl && kLower.includes('ak prestasi 2025')) document.getElementById('ak_pres_2025').value = parseFloat(valTrim.replace(',', '.')) || 0;
+        else if (!isUrl && kLower.includes('ak prestasi 2026')) document.getElementById('ak_pres_2026').value = parseFloat(valTrim.replace(',', '.')) || 0;
+        else if (!isUrl && kLower.includes('konversi skp 2023')) {
+          document.getElementById('ak_skp_2023').value = parseFloat(valTrim.replace(',', '.')) || 0;
+          deteksiPredikatSKP('2023', kLower, valTrim);
+        }
+        else if (!isUrl && kLower.includes('konversi skp 2024')) {
+          document.getElementById('ak_skp_2024').value = parseFloat(valTrim.replace(',', '.')) || 0;
+          deteksiPredikatSKP('2024', kLower, valTrim);
+        }
+        else if (!isUrl && kLower.includes('konversi skp 2025')) {
+          document.getElementById('ak_skp_2025').value = parseFloat(valTrim.replace(',', '.')) || 0;
+          deteksiPredikatSKP('2025', kLower, valTrim);
+        }
+        else if (!isUrl && kLower.includes('konversi skp 2026')) {
+          document.getElementById('ak_skp_2026').value = parseFloat(valTrim.replace(',', '.')) || 0;
+          deteksiPredikatSKP('2026', kLower, valTrim);
+        }
+        else if (!isUrl && kLower.includes('kebutuhan ak penghitung proporsi')) {
+          document.getElementById('kebutuhan_penghitung_proporsi').value = parseFloat(valTrim.replace(',', '.')) || 0;
+          overrideProporsiDariSheet = true;
+        }
+        else if (!isUrl && kLower.includes('kebutuhan proporsi penelitian')) {
+          document.getElementById('kebutuhan_proporsi_penelitian').value = parseFloat(valTrim.replace(',', '.')) || 0;
+          overrideProporsiDariSheet = true;
+        }
+        else if (!isUrl && kLower.includes('ak proporsi penelitian pengusul')) {
+          document.getElementById('ak_proporsi_pengusul').value = parseFloat(valTrim.replace(',', '.')) || 0;
+        }
+        else {
+          if (kLower.includes('hasil penilaian ak proporsi') && isPureNumber) {
+            document.getElementById('ak_proporsi_pengusul').value = parseFloat(valTrim.replace(',', '.')) || 0;
+          }
+          const idxSlot = cariSlotFormatBaku(kLower, valTrim);
+          if (idxSlot !== -1 && valTrim !== '') {
+            slotTerisi[idxSlot].val = valTrim;
+          }
+        }
+      });
+
+      const tbody = document.getElementById('tbodyDokumenFormatBaku');
+      tbody.innerHTML = '';
+      slotTerisi.forEach(item => {
+        tambahBarisDokumenFormat(item.noBaris, item.label, item.val);
+      });
+
+      const idUnik = kunciSimpanan || document.getElementById('nip').value || document.getElementById('nama_pengusul').value;
+      if (idUnik) {
+        const tersimpan = localStorage.getItem('simpanJAD_' + idUnik);
+        if (tersimpan) {
+          terapkanDataSimpananManual(JSON.parse(tersimpan));
+          document.getElementById('notifSimpan').textContent = 'Memuat data perubahan yang terakhir Anda simpan.';
+          return;
+        }
+      }
+
+      hitungAK(!overrideProporsiDariSheet);
+    }
+
+    function simpanPerubahanLokal() {
+      const idUnik = document.getElementById('nip').value.trim() || document.getElementById('nama_pengusul').value.trim();
+      if (!idUnik) {
+        alert('Nama atau NIP pengusul belum terisi.');
+        return;
+      }
+
+      const dokList = [];
+      document.querySelectorAll('#tbodyDokumenFormatBaku tr').forEach(tr => {
+        dokList.push({
+          noBaris: tr.querySelector('.col-no').textContent,
+          label: tr.querySelector('.komp-nama').textContent,
+          val: tr.querySelector('.komp-val').value
+        });
+      });
+
+      const paketSimpan = {
+        jabatan_asal: document.getElementById('jabatan_asal').value,
+        jabatan_tujuan: document.getElementById('jabatan_tujuan').value,
+        ak_integrasi: document.getElementById('ak_integrasi').value,
+        ak_pres_2023: document.getElementById('ak_pres_2023').value,
+        ak_pres_2024: document.getElementById('ak_pres_2024').value,
+        ak_pres_2025: document.getElementById('ak_pres_2025').value,
+        ak_pres_2026: document.getElementById('ak_pres_2026').value,
+        predikat_skp_2023: document.getElementById('predikat_skp_2023').value,
+        ak_skp_2023: document.getElementById('ak_skp_2023').value,
+        predikat_skp_2024: document.getElementById('predikat_skp_2024').value,
+        ak_skp_2024: document.getElementById('ak_skp_2024').value,
+        predikat_skp_2025: document.getElementById('predikat_skp_2025').value,
+        ak_skp_2025: document.getElementById('ak_skp_2025').value,
+        predikat_skp_2026: document.getElementById('predikat_skp_2026').value,
+        ak_skp_2026: document.getElementById('ak_skp_2026').value,
+        kebutuhan_penghitung_proporsi: document.getElementById('kebutuhan_penghitung_proporsi').value,
+        kebutuhan_proporsi_penelitian: document.getElementById('kebutuhan_proporsi_penelitian').value,
+        ak_proporsi_pengusul: document.getElementById('ak_proporsi_pengusul').value,
+        dokumen: dokList
+      };
+
+      localStorage.setItem('simpanJAD_' + idUnik, JSON.stringify(paketSimpan));
+      document.getElementById('notifSimpan').textContent = `Data untuk ${document.getElementById('nama_pengusul').value} berhasil disimpan!`;
+    }
+
+    function terapkanDataSimpananManual(data) {
+      setOrAddDropdown('jabatan_asal', data.jabatan_asal);
+      setOrAddDropdown('jabatan_tujuan', data.jabatan_tujuan);
+      document.getElementById('ak_integrasi').value = data.ak_integrasi;
+      document.getElementById('ak_pres_2023').value = data.ak_pres_2023;
+      document.getElementById('ak_pres_2024').value = data.ak_pres_2024;
+      document.getElementById('ak_pres_2025').value = data.ak_pres_2025;
+      document.getElementById('ak_pres_2026').value = data.ak_pres_2026;
+      document.getElementById('predikat_skp_2023').value = data.predikat_skp_2023;
+      document.getElementById('ak_skp_2023').value = data.ak_skp_2023;
+      document.getElementById('predikat_skp_2024').value = data.predikat_skp_2024;
+      document.getElementById('ak_skp_2024').value = data.ak_skp_2024;
+      document.getElementById('predikat_skp_2025').value = data.predikat_skp_2025;
+      document.getElementById('ak_skp_2025').value = data.ak_skp_2025;
+      document.getElementById('predikat_skp_2026').value = data.predikat_skp_2026;
+      document.getElementById('ak_skp_2026').value = data.ak_skp_2026;
+      document.getElementById('kebutuhan_penghitung_proporsi').value = data.kebutuhan_penghitung_proporsi;
+      document.getElementById('kebutuhan_proporsi_penelitian').value = data.kebutuhan_proporsi_penelitian;
+      document.getElementById('ak_proporsi_pengusul').value = data.ak_proporsi_pengusul;
+
+      if (data.dokumen && data.dokumen.length > 0) {
+        const tbody = document.getElementById('tbodyDokumenFormatBaku');
+        tbody.innerHTML = '';
+        data.dokumen.forEach(d => tambahBarisDokumenFormat(d.noBaris, d.label, d.val));
+      }
+      hitungAK(false);
+    }
+
+    function hitungAK(updateStandarJenjang = true) {
+      const asal = document.getElementById('jabatan_asal').value;
+      const tujuan = document.getElementById('jabatan_tujuan').value;
+      document.getElementById('usulan_kenaikan').value = (asal && tujuan) ? `${asal} ke ${tujuan}` : (tujuan || '');
+
+      const judulEl = document.getElementById('judulRekap');
+      const tUpper = tujuan.toUpperCase();
+      if (tUpper.startsWith('AA') || tUpper.includes('ASISTEN AHLI')) {
+        judulEl.textContent = 'USULAN KENAIKAN JABATAN ASISTEN AHLI';
+      } else if (tUpper.startsWith('LK') || tUpper.includes('LEKTOR KEPALA')) {
+        judulEl.textContent = 'USULAN KENAIKAN JABATAN LEKTOR KEPALA';
+      } else if (tUpper.startsWith('L ') || tUpper === 'LEKTOR') {
+        judulEl.textContent = 'USULAN KENAIKAN JABATAN LEKTOR';
+      } else if (tUpper.startsWith('GB') || tUpper.includes('GURU BESAR') || tUpper.includes('PROFESOR')) {
+        judulEl.textContent = 'USULAN KENAIKAN JABATAN GURU BESAR';
+      } else if (tujuan) {
+        judulEl.textContent = `USULAN KENAIKAN JABATAN ${tUpper}`;
+      } else {
+        judulEl.textContent = 'USULAN KENAIKAN JABATAN AKADEMIK DOSEN';
+      }
+
+      const aTujuan = parseInt(tujuan.replace(/\D/g, '')) || 0;
+      const aAsal = parseInt(asal.replace(/\D/g, '')) || 0;
+
+      if (asal === 'L 300' && tujuan === 'LK 550') {
+        document.getElementById('kebutuhan_ak_kumulatif').value = '550 - 200 = 350';
+        if (updateStandarJenjang) {
+          document.getElementById('kebutuhan_penghitung_proporsi').value = 250;
+          document.getElementById('kebutuhan_proporsi_penelitian').value = 100;
+        }
+      } else if (asal === 'L 300' && tujuan === 'LK 400') {
+        document.getElementById('kebutuhan_ak_kumulatif').value = '400 - 200 = 200';
+        if (updateStandarJenjang) {
+          document.getElementById('kebutuhan_penghitung_proporsi').value = 100;
+          document.getElementById('kebutuhan_proporsi_penelitian').value = 40;
+        }
+      } else if (asal === 'LK 550' && tujuan === 'GB 850') {
+        document.getElementById('kebutuhan_ak_kumulatif').value = '850 - 400 = 450';
+        if (updateStandarJenjang) {
+          document.getElementById('kebutuhan_penghitung_proporsi').value = 300;
+          document.getElementById('kebutuhan_proporsi_penelitian').value = 135;
+        }
+      } else if (asal === 'LK 400' && tujuan === 'GB 850') {
+        document.getElementById('kebutuhan_ak_kumulatif').value = '850 - 400 = 450';
+        if (updateStandarJenjang) {
+          document.getElementById('kebutuhan_penghitung_proporsi').value = 450;
+          document.getElementById('kebutuhan_proporsi_penelitian').value = 202.5;
+        }
+      } else if (aTujuan > 0) {
+        const selisih = Math.max(0, aTujuan - aAsal);
+        document.getElementById('kebutuhan_ak_kumulatif').value = aAsal > 0 ? `${aTujuan} - ${aAsal} = ${selisih}` : `${aTujuan}`;
+        if (updateStandarJenjang) {
+          const persenSyarat = tUpper.startsWith('GB') ? 0.45 : (tUpper.startsWith('LK') ? 0.40 : 0.25);
+          document.getElementById('kebutuhan_penghitung_proporsi').value = selisih;
+          document.getElementById('kebutuhan_proporsi_penelitian').value = (selisih * persenSyarat).toFixed(2);
+        }
+      } else {
+        document.getElementById('kebutuhan_ak_kumulatif').value = '';
+      }
+
+      const totPrestasi = ['ak_pres_2023', 'ak_pres_2024', 'ak_pres_2025', 'ak_pres_2026']
+        .reduce((sum, id) => sum + (parseFloat(document.getElementById(id).value) || 0), 0);
+      document.getElementById('total_ak_prestasi').value = totPrestasi.toFixed(2);
+
+      const totKonversi = ['ak_skp_2023', 'ak_skp_2024', 'ak_skp_2025', 'ak_skp_2026']
+        .reduce((sum, id) => sum + (parseFloat(document.getElementById(id).value) || 0), 0);
+      document.getElementById('total_ak_konversi').value = totKonversi.toFixed(2);
+
+      const integrasi = parseFloat(document.getElementById('ak_integrasi').value) || 0;
+      document.getElementById('total_ak_kumulatif').value = (integrasi + totPrestasi + totKonversi).toFixed(2);
+
+      const penghitung = parseFloat(document.getElementById('kebutuhan_penghitung_proporsi').value) || 0;
+      const akProporsi = parseFloat(document.getElementById('ak_proporsi_pengusul').value) || 0;
+      const persen = penghitung > 0 ? (akProporsi / penghitung) * 100 : 0;
+      document.getElementById('persentase_proporsi').value = persen.toFixed(2) + '%';
+    }
+
+    function exportExcel() {
+      const dataExport = [
+        [document.getElementById('judulRekap').textContent, ""],
+        ["Komponen", "Data"],
+        ["Nama Pengusul", document.getElementById('nama_pengusul').value],
+        ["NIP/NPPU", document.getElementById('nip').value],
+        ["Fakultas/Sekolah", document.getElementById('fakultas').value],
+        ["Ranting Ilmu/Kepakaran", document.getElementById('kepakaran').value]
+      ];
+
+      document.querySelectorAll('#tbodyDokumenFormatBaku tr').forEach(tr => {
+        const nama = tr.querySelector('.komp-nama').textContent;
+        const val = tr.querySelector('.komp-val').value;
+        dataExport.push([nama, val]);
+      });
+
+      dataExport.push(
+        ["Jabatan Saat Ini", document.getElementById('jabatan_asal').value],
+        ["Jabatan Tujuan", document.getElementById('jabatan_tujuan').value],
+        ["Usulan Kenaikan Jabatan", document.getElementById('usulan_kenaikan').value],
+        ["Rincian Perolehan Angka Kredit", ""],
+        ["AK Integrasi 2022", parseFloat(document.getElementById('ak_integrasi').value) || 0],
+        ["AK Prestasi 2023", parseFloat(document.getElementById('ak_pres_2023').value) || 0],
+        ["AK Prestasi 2024", parseFloat(document.getElementById('ak_pres_2024').value) || 0],
+        ["AK Prestasi 2025", parseFloat(document.getElementById('ak_pres_2025').value) || 0],
+        ["AK Prestasi 2026", parseFloat(document.getElementById('ak_pres_2026').value) || 0],
+        ["Total AK Prestasi", parseFloat(document.getElementById('total_ak_prestasi').value) || 0],
+        [`AK Konversi SKP 2023 (${document.getElementById('predikat_skp_2023').value})`, parseFloat(document.getElementById('ak_skp_2023').value) || 0],
+        [`AK Konversi SKP 2024 (${document.getElementById('predikat_skp_2024').value})`, parseFloat(document.getElementById('ak_skp_2024').value) || 0],
+        [`AK Konversi SKP 2025 (${document.getElementById('predikat_skp_2025').value})`, parseFloat(document.getElementById('ak_skp_2025').value) || 0],
+        [`AK Konversi SKP 2026 (${document.getElementById('predikat_skp_2026').value})`, parseFloat(document.getElementById('ak_skp_2026').value) || 0],
+        ["Total AK Konversi", parseFloat(document.getElementById('total_ak_konversi').value) || 0],
+        ["Total AK Kumulatif (AK Integrasi + AK Prestasi + AK Konversi)", parseFloat(document.getElementById('total_ak_kumulatif').value) || 0],
+        ["Kebutuhan AK Kumulatif", document.getElementById('kebutuhan_ak_kumulatif').value],
+        ["Kebutuhan AK Penghitung Proporsi", parseFloat(document.getElementById('kebutuhan_penghitung_proporsi').value) || 0],
+        ["Kebutuhan Proporsi Penelitian", parseFloat(document.getElementById('kebutuhan_proporsi_penelitian').value) || 0],
+        ["AK Proporsi Penelitian Pengusul", parseFloat(document.getElementById('ak_proporsi_pengusul').value) || 0],
+        ["Persentasi Proporsi Penelitian", document.getElementById('persentase_proporsi').value]
+      );
+
+      const ws = XLSX.utils.aoa_to_sheet(dataExport);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap Usulan");
+      const namaFile = `Data KJ_${document.getElementById('nama_pengusul').value || 'Pengusul'}.xlsx`;
+      XLSX.writeFile(wb, namaFile);
+    }
+  </script>
+</body>
+</html>
